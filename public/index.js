@@ -26,12 +26,36 @@
     ];
 
     // 2. 状态与用户信息
-    let currentUser = null;
+    function parseJwt(token) {
+        if (!token || typeof token !== 'string') return null;
+        try {
+            const parts = token.split('.');
+            if (parts.length !== 3) return null;
+            let base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+            while (base64.length % 4) base64 += '=';
+            const binary = atob(base64);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+            const payload = JSON.parse(new TextDecoder().decode(bytes));
+            if (payload && payload.exp && payload.exp * 1000 <= Date.now()) {
+                return null;
+            }
+            return payload;
+        } catch (e) {
+            return null;
+        }
+    }
+
     let userToken = localStorage.getItem('token');
-    try {
-        const stored = localStorage.getItem('user');
-        if (stored) currentUser = JSON.parse(stored);
-    } catch (e) {}
+    let currentUser = userToken ? parseJwt(userToken) : null;
+    if (userToken && !currentUser) {
+        // Token 无效或已过期时同步清理缓存，避免假登录态与无效请求
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        userToken = null;
+    }
 
     // ==========================================================================
     // 3. 用户 Profile 与状态管理
@@ -49,7 +73,7 @@
 
             if (profileAuthRow) {
                 profileAuthRow.innerHTML = `
-                    <span>已登录 (${currentUser.username})</span>
+                    <span>已登录 (${escapeHtml(currentUser.username)})</span>
                     <button id="logoutBtn" style="color: #e74c3c; cursor: pointer;">退出</button>
                 `;
                 document.getElementById('logoutBtn')?.addEventListener('click', () => {
