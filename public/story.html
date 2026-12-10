@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>故事花园 - 沉浸式阅读</title>
     <link rel="stylesheet" href="theme.css">
+    <link rel="stylesheet" href="/lib/story_markdown.css">
+    <link id="hljs-theme" rel="stylesheet" href="/vendor/github.min.css">
     <style>
         :root {
             /* 复制核心配色变量，确保独立运行不依赖 */
@@ -649,6 +651,9 @@
     <div class="toast-container" id="toast-container"></div>
 
     <script src="theme.js"></script>
+    <script src="/vendor/marked.min.js"></script>
+    <script src="/vendor/highlight.min.js"></script>
+    <script src="/lib/story_markdown.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const articleBody = document.getElementById('article-body');
@@ -681,76 +686,9 @@
                 loadStory();
             }
 
-            // 3. 极简 Regex Markdown 解析函数
+            // 3. Markdown 安全解析函数（基于本地 marked + highlight.js）
             function parseMarkdown(md) {
-                if (!md) return '';
-                // 1. 临时占位引用语法开头的 >，防止其被转义为 &gt;
-                let html = md.replace(/^>(?:[ \t]+(.*))?$/gm, '__BLOCKQUOTE_PREFIX__$1');
-
-                // 2. 转义特殊字符，防御 XSS 攻击
-                html = html
-                    .replace(/&/g, "&amp;")
-                    .replace(/</g, "&lt;")
-                    .replace(/>/g, "&gt;");
-
-                // 3. 渲染标题与水平分割线 (--- / *** / ___)
-                html = html.replace(/^# (.*?)$/gm, '<h1>$1</h1>');
-                html = html.replace(/^## (.*?)$/gm, '<h2>$1</h2>');
-                html = html.replace(/^### (.*?)$/gm, '<h3>$1</h3>');
-                html = html.replace(/^[-*_]{3,}$/gm, '<hr>');
-
-                // 4. 合并连续的引用行并渲染为同一个 <blockquote>
-                html = html.replace(/(?:^__BLOCKQUOTE_PREFIX__(.*?)(?:\r?\n|$))+/gm, (match) => {
-                    const lines = match.split(/\r?\n/);
-                    const innerContents = [];
-                    lines.forEach(line => {
-                        if (line.startsWith('__BLOCKQUOTE_PREFIX__')) {
-                            innerContents.push(line.replace(/^__BLOCKQUOTE_PREFIX__/, ''));
-                        }
-                    });
-                    
-                    const processedLines = innerContents.map(content => {
-                        let clean = content;
-                        if (clean.endsWith('\\')) {
-                            clean = clean.slice(0, -1) + '<br>';
-                        }
-                        return clean;
-                    });
-
-                    // 精准处理换行符拼接，避免由于前一行带有 \ 导致多余的 <br><br>
-                    let mergedContent = '';
-                    processedLines.forEach((line, index) => {
-                        mergedContent += line;
-                        if (index < processedLines.length - 1) {
-                            if (!line.endsWith('<br>')) {
-                                mergedContent += '<br>';
-                            }
-                        }
-                    });
-                    return `<blockquote>${mergedContent}</blockquote>\n`;
-                });
-
-                // 5. 渲染行内样式：加粗和斜体
-                html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-                html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
-
-                // 6. 按行拆分，对非结构性标签行包裹 <p>，排除 <hr> 和 <blockquote>
-                const lines = html.split('\n');
-                const processed = lines.map(line => {
-                    const trimmed = line.trim();
-                    if (trimmed.length === 0) return '';
-                    if (
-                        trimmed.startsWith('<h') || 
-                        trimmed.startsWith('<blockquote') || 
-                        trimmed.startsWith('</blockquote') || 
-                        trimmed.startsWith('<hr')
-                    ) {
-                        return line;
-                    }
-                    return `<p>${line}</p>`;
-                });
-
-                return processed.join('\n');
+                return window.StoryMarkdown.parse(md);
             }
 
             // 4. 监听阅读滚动进度条
@@ -913,11 +851,12 @@
                 const wordCount = cleanText.length;
                 const readTime = Math.ceil(wordCount / 300);
 
+                const escapeHtml = window.StoryMarkdown.escapeHtml;
                 articleBody.innerHTML = `
                     <div class="article-header">
-                        <h1 class="article-title">${story.title}</h1>
+                        <h1 class="article-title">${escapeHtml(story.title)}</h1>
                         <div class="article-meta">
-                            <span>作者: ${story.author}</span>
+                            <span>作者: ${escapeHtml(story.author)}</span>
                             <span>发布时间: ${new Date(story.createdAt).toLocaleDateString('zh-CN')}</span>
                             <span>字数: ${wordCount} 字</span>
                             <span>预计阅读: ${readTime} 分钟</span>
@@ -929,6 +868,8 @@
                 `;
 
                 articleContent = document.getElementById('article-content');
+                window.StoryMarkdown.syncHighlightTheme();
+                window.StoryMarkdown.enhance(articleContent);
             }
 
             // 2.2 载入并渲染故事列表大厅

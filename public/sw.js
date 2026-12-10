@@ -4,7 +4,7 @@
  * 适配 Cloudflare Pages 干净 URL (Clean URLs) 与双轨自适应路由
  */
 
-const CACHE_VERSION = 'digital-garden-v1.0.7';
+const CACHE_VERSION = 'digital-garden-v1.0.8';
 const STATIC_CACHE = `static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-${CACHE_VERSION}`;
 
@@ -54,6 +54,8 @@ const PRECACHE_ASSETS = [
   '/tool/franc.js',
   '/tool/sm2_lib.js',
   '/lib/sidebar_widgets.js',
+  '/lib/story_markdown.js',
+  '/lib/story_markdown.css',
   '/vendor/qrcode.min.js',
   '/vendor/jsQR.min.js',
   '/vendor/lunar.js',

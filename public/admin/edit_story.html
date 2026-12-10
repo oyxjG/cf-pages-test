@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>高级故事编辑器 - 个人聚合面板</title>
     <link rel="stylesheet" href="/theme.css">
+    <link rel="stylesheet" href="/lib/story_markdown.css">
+    <link id="hljs-theme" rel="stylesheet" href="/vendor/github.min.css">
     <style>
         :root {
             --bg-grad: linear-gradient(135deg, #0f172a 0%, #020617 100%);
@@ -556,6 +558,9 @@
     </div>
 
     <script src="/theme.js"></script>
+    <script src="/vendor/marked.min.js"></script>
+    <script src="/vendor/highlight.min.js"></script>
+    <script src="/lib/story_markdown.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             // --- 全局自定义模态框（Modal）控制核心逻辑 ---
@@ -699,79 +704,12 @@
                 }
             }
 
-            // 5. 轻量级 Markdown 正则解析器 (与 story.html 一致)
+            // 5. Markdown 安全解析器 (与 story.html 共用 StoryMarkdown)
             function parseMarkdown(md) {
-                if (!md.trim()) {
+                if (!md || !md.trim()) {
                     return `<p style="color: var(--text-muted); font-style: italic;">故事正文内容为空，请在左侧编辑器中开始创作 ☕</p>`;
                 }
-                
-                // 1. 临时占位引用语法开头的 >，防止其被转义为 &gt;
-                let html = md.replace(/^>(?:[ \t]+(.*))?$/gm, '__BLOCKQUOTE_PREFIX__$1');
-
-                // 2. 转义特殊字符，防御 XSS 攻击
-                html = html
-                    .replace(/&/g, "&amp;")
-                    .replace(/</g, "&lt;")
-                    .replace(/>/g, "&gt;");
-
-                // 3. 渲染标题与水平分割线 (--- / *** / ___)
-                html = html.replace(/^# (.*?)$/gm, '<h1>$1</h1>');
-                html = html.replace(/^## (.*?)$/gm, '<h2>$1</h2>');
-                html = html.replace(/^### (.*?)$/gm, '<h3>$1</h3>');
-                html = html.replace(/^[-*_]{3,}$/gm, '<hr>');
-
-                // 4. 合并连续的引用行并渲染为同一个 <blockquote>
-                html = html.replace(/(?:^__BLOCKQUOTE_PREFIX__(.*?)(?:\r?\n|$))+/gm, (match) => {
-                    const lines = match.split(/\r?\n/);
-                    const innerContents = [];
-                    lines.forEach(line => {
-                        if (line.startsWith('__BLOCKQUOTE_PREFIX__')) {
-                            innerContents.push(line.replace(/^__BLOCKQUOTE_PREFIX__/, ''));
-                        }
-                    });
-                    
-                    const processedLines = innerContents.map(content => {
-                        let clean = content;
-                        if (clean.endsWith('\\')) {
-                            clean = clean.slice(0, -1) + '<br>';
-                        }
-                        return clean;
-                    });
-
-                    // 精准处理换行符拼接，避免由于前一行带有 \ 导致多余的 <br><br>
-                    let mergedContent = '';
-                    processedLines.forEach((line, index) => {
-                        mergedContent += line;
-                        if (index < processedLines.length - 1) {
-                            if (!line.endsWith('<br>')) {
-                                mergedContent += '<br>';
-                            }
-                        }
-                    });
-                    return `<blockquote>${mergedContent}</blockquote>\n`;
-                });
-
-                // 5. 渲染行内样式：加粗和斜体
-                html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-                html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
-
-                // 6. 按行拆分，对非结构性标签行包裹 <p>，排除 <hr> 和 <blockquote>
-                const lines = html.split('\n');
-                const processed = lines.map(line => {
-                    const trimmed = line.trim();
-                    if (trimmed.length === 0) return '';
-                    if (
-                        trimmed.startsWith('<h') || 
-                        trimmed.startsWith('<blockquote') || 
-                        trimmed.startsWith('</blockquote') || 
-                        trimmed.startsWith('<hr')
-                    ) {
-                        return line;
-                    }
-                    return `<p>${line}</p>`;
-                });
-
-                return processed.join('\n');
+                return window.StoryMarkdown.parse(md);
             }
 
             // 6. 统计字数和预计阅读时间 (与 markdown_tool.html 规则保持一致)
@@ -806,6 +744,8 @@
                 previewTime.innerText = targetStory ? new Date(targetStory.createdAt).toLocaleDateString('zh-CN') : "刚刚";
 
                 previewContent.innerHTML = parseMarkdown(content);
+                window.StoryMarkdown.syncHighlightTheme();
+                window.StoryMarkdown.enhance(previewContent);
 
                 // 触发字数统计更新
                 updateStats(content);

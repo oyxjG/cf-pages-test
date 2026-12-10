@@ -1,0 +1,125 @@
+/* 故事正文扩展 Markdown 排版样式（代码块、行内代码、列表、任务清单、表格、分割线） */
+.article-content pre {
+    margin: 24px 0;
+    padding: 16px 20px;
+    border-radius: 14px;
+    border: 1px solid var(--border-color);
+    background: rgba(15, 23, 42, 0.04);
+    overflow-x: auto;
+    line-height: 1.65;
+    font-size: 0.9rem;
+    text-align: left;
+}
+
+[data-theme="dark"] .article-content pre {
+    background: rgba(2, 6, 23, 0.72);
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
+[data-theme="eye-care"] .article-content pre,
+[data-theme="sepia"] .article-content pre {
+    background: rgba(255, 255, 255, 0.68);
+}
+
+.article-content pre code {
+    display: block;
+    padding: 0;
+    margin: 0;
+    background: transparent !important;
+    color: inherit;
+    font-family: "Fira Code", "JetBrains Mono", Consolas, Monaco, "Courier New", monospace;
+    font-size: inherit;
+    line-height: inherit;
+    white-space: pre;
+    text-align: left;
+}
+
+.article-content :not(pre) > code {
+    font-family: "Fira Code", "JetBrains Mono", Consolas, Monaco, "Courier New", monospace;
+    font-size: 0.875em;
+    padding: 2px 7px;
+    margin: 0 2px;
+    border-radius: 6px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    word-break: break-word;
+}
+
+.article-content ul,
+.article-content ol {
+    margin: 16px 0 24px;
+    padding-left: 1.6em;
+    text-align: left;
+}
+
+.article-content li {
+    margin-bottom: 8px;
+    line-height: 1.85;
+}
+
+.article-content li > p {
+    margin: 0 0 8px;
+}
+
+.article-content li.task-list-item {
+    list-style: none;
+    margin-left: -1.35em;
+}
+
+.article-content li.task-list-item input[type="checkbox"] {
+    margin-right: 8px;
+    accent-color: var(--accent);
+    transform: scale(1.1);
+    vertical-align: middle;
+}
+
+.article-content hr {
+    border: none;
+    border-top: 1px dashed var(--border-color);
+    margin: 36px 0;
+}
+
+.article-content blockquote > p:last-child {
+    margin-bottom: 0;
+}
+
+.article-content blockquote ul,
+.article-content blockquote ol {
+    margin: 8px 0;
+}
+
+.article-content table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 24px 0;
+    font-size: 0.95rem;
+    text-align: left;
+    display: block;
+    overflow-x: auto;
+}
+
+.article-content th,
+.article-content td {
+    border: 1px solid var(--border-color);
+    padding: 10px 14px;
+}
+
+.article-content th {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 700;
+}
+
+.article-content a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.article-content img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 12px;
+    margin: 16px 0;
+    display: block;
+}
